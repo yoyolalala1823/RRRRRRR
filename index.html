@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Artale 阿卡伊農計時器 (純網頁安全版)</title>
+<style>
+  :root {
+    --bg-color: #181c26;
+    --panel-bg: rgba(15, 17, 23, 0.85);
+    --accent: #3b82f6;
+    --running: #facc15;
+    --alert: #f87171;
+    --ready: #4ade80;
+  }
+  * { box-sizing: border-box; font-family: "Microsoft JhengHei", system-ui, sans-serif; user-select: none; }
+  body {
+    margin: 0; padding: 16px; min-height: 100vh;
+    background-color: var(--bg-color); color: #fff;
+    display: flex; justify-content: center; align-items: center;
+  }
+  .container {
+    position: relative; width: 100%; max-width: 400px;
+    background: #1e2330; border-radius: 16px; padding: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.6); overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .bg-layer {
+    position: absolute; inset: 0; z-index: 0;
+    background-size: cover; background-position: center;
+    opacity: 0.45; pointer-events: none; transition: opacity 0.1s;
+  }
+  .content { position: relative; z-index: 1; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    justify-content: space-between; margin-bottom: 14px;
+    background: var(--panel-bg); padding: 8px 10px; border-radius: 10px;
+  }
+  button, label.btn {
+    background: #2d3748; color: #fff; border: none; border-radius: 6px;
+    padding: 6px 10px; font-size: 13px; cursor: pointer; font-weight: bold;
+  }
+  button:active, label.btn:active { transform: scale(0.96); }
+  .btn-voice { background: #0d9488; }
+  .slider-box { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; }
+  input[type="range"] { width: 65px; accent-color: var(--accent); }
+  .row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel-bg); padding: 10px 12px; border-radius: 12px;
+    margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.08);
+  }
+  .skill-info { display: flex; flex-direction: column; width: 95px; }
+  .key-badge { font-size: 11px; color: #93c5fd; font-weight: bold; }
+  .skill-name { font-size: 16px; font-weight: bold; }
+  .time-display {
+    font-family: "Consolas", monospace; font-size: 26px; font-weight: bold;
+    color: var(--ready); width: 85px; text-align: center;
+  }
+  .time-display.running { color: var(--running); }
+  .time-display.alert { color: var(--alert); }
+  .sec-input {
+    width: 58px; background: #0f1117; color: #fff;
+    border: 1px solid #334155; border-radius: 6px;
+    padding: 6px 4px; text-align: center; font-size: 14px; font-weight: bold;
+  }
+  .btn-action {
+    width: 68px; padding: 10px 0; font-size: 14px;
+    background: var(--accent); border-radius: 8px;
+  }
+  .btn-action.active { background: #d97706; }
+  .hint {
+    text-align: center; font-size: 12px; color: #94a3b8; margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="bg-layer" id="bgLayer"></div>
+  <div class="content">
+    <div class="toolbar">
+      <button class="btn-voice" onclick="unlockVoice()">🔊 解鎖語音</button>
+      <label class="btn">🖼️ 換圖<input type="file" accept="image/*" hidden onchange="loadBg(event)"></label>
+      <button onclick="clearBg()">✕</button>
+      <div class="slider-box">
+        <span>圖淡</span>
+        <input type="range" id="alphaRange" min="0" max="100" value="45" oninput="setAlpha(this.value)">
+      </div>
+    </div>
+
+    <div id="timerList"></div>
+
+    <div class="hint">
+      支援觸控點擊，或按鍵盤 <b>F1~F4</b> / <b>1~4</b> 觸發（需在網頁視窗內）
+    </div>
+  </div>
+</div>
+
+<script>
+const skills = [
+  { name: "魅惑", sec: 90,  rem: 90,  run: false, keyLabel: "F1 / 1" },
+  { name: "黑雷", sec: 30,  rem: 30,  run: false, keyLabel: "F2 / 2" },
+  { name: "活屍", sec: 120, rem: 120, run: false, keyLabel: "F3 / 3" },
+  { name: "反盾", sec: 110, rem: 110, run: false, keyLabel: "F4 / 4" }
+];
+
+const listEl = document.getElementById("timerList");
+
+function fmt(s) {
+  const m = String(Math.floor(s / 60)).padStart(2, "0");
+  const sec = String(s % 60).padStart(2, "0");
+  return `${m}:${sec}`;
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "zh-TW";
+  u.rate = 1.15;
+  window.speechSynthesis.speak(u);
+}
+
+function unlockVoice() {
+  speak("語音已就緒");
+}
+
+function render() {
+  listEl.innerHTML = "";
+  skills.forEach((sk, i) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `
+      <div class="skill-info">
+        <span class="key-badge">[${sk.keyLabel}]</span>
+        <span class="skill-name">${sk.name}</span>
+      </div>
+      <div class="time-display ${sk.run ? 'running' : ''}" id="time-${i}">${fmt(sk.rem)}</div>
+      <input type="number" class="sec-input" min="1" max="3600" value="${sk.sec}" onchange="updateSec(${i}, this.value)">
+      <button class="btn-action ${sk.run ? 'active' : ''}" id="btn-${i}" onclick="toggle(${i})">${sk.run ? '歸零' : '開始'}</button>
+    `;
+    listEl.appendChild(row);
+  });
+}
+
+function updateSec(i, val) {
+  const v = Math.max(1, parseInt(val) || 1);
+  skills[i].sec = v;
+  if (!skills[i].run) {
+    skills[i].rem = v;
+    document.getElementById(`time-${i}`).textContent = fmt(v);
+  }
+}
+
+function restart(i) {
+  const sk = skills[i];
+  sk.rem = sk.sec;
+  sk.run = true;
+  const tEl = document.getElementById(`time-${i}`);
+  const bEl = document.getElementById(`btn-${i}`);
+  tEl.textContent = fmt(sk.rem);
+  tEl.className = "time-display running";
+  bEl.textContent = "歸零";
+  bEl.className = "btn-action active";
+}
+
+function toggle(i) {
+  const sk = skills[i];
+  if (sk.run) {
+    sk.run = false;
+    sk.rem = sk.sec;
+    const tEl = document.getElementById(`time-${i}`);
+    const bEl = document.getElementById(`btn-${i}`);
+    tEl.textContent = fmt(sk.rem);
+    tEl.className = "time-display";
+    bEl.textContent = "開始";
+    bEl.className = "btn-action";
+  } else {
+    restart(i);
+  }
+}
+
+setInterval(() => {
+  skills.forEach((sk, i) => {
+    if (!sk.run) return;
+    sk.rem--;
+    const tEl = document.getElementById(`time-${i}`);
+    const bEl = document.getElementById(`btn-${i}`);
+    if (sk.rem <= 0) {
+      sk.run = false;
+      sk.rem = sk.sec;
+      tEl.textContent = fmt(sk.rem);
+      tEl.className = "time-display alert";
+      bEl.textContent = "開始";
+      bEl.className = "btn-action";
+      speak(sk.name);
+    } else {
+      tEl.textContent = fmt(sk.rem);
+    }
+  });
+}, 1000);
+
+window.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  const map = { "F1": 0, "1": 0, "F2": 1, "2": 1, "F3": 2, "3": 2, "F4": 3, "4": 3 };
+  if (e.key in map) {
+    e.preventDefault();
+    restart(map[e.key]);
+  }
+});
+
+function loadBg(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    document.getElementById("bgLayer").style.backgroundImage = `url(${ev.target.result})`;
+    try { localStorage.setItem("artale_bg", ev.target.result); } catch {}
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearBg() {
+  document.getElementById("bgLayer").style.backgroundImage = "none";
+  localStorage.removeItem("artale_bg");
+}
+
+function setAlpha(val) {
+  document.getElementById("bgLayer").style.opacity = val / 100;
+  localStorage.setItem("artale_alpha", val);
+}
+
+(function init() {
+  render();
+  const savedBg = localStorage.getItem("artale_bg");
+  const savedAlpha = localStorage.getItem("artale_alpha");
+  if (savedBg) document.getElementById("bgLayer").style.backgroundImage = `url(${savedBg})`;
+  if (savedAlpha !== null) {
+    document.getElementById("alphaRange").value = savedAlpha;
+    document.getElementById("bgLayer").style.opacity = savedAlpha / 100;
+  }
+})();
+</script>
+</body>
+</html>
