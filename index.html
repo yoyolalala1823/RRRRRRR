@@ -17,8 +17,141 @@
   body {
     margin: 0; padding: 16px; min-height: 100vh;
     background-color: var(--bg-color); color: #fff;
-    display: flex; justify-content: center; align-items: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    gap: 20px;
   }
+
+  /* 上方四欄：紅框（時間到跳上來）+ 藍圈（平時位置） */
+  .stage-wrapper {
+    width: 100%;
+    max-width: 960px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    padding-top: 8px;
+  }
+  .slot-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  /* 紅色框框區域（時間到目標位置） */
+  .zone-red {
+    width: 100%;
+    height: 135px;
+    border: 2px dashed rgba(248, 113, 113, 0.45);
+    border-radius: 16px;
+    background: rgba(248, 113, 113, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .zone-red.has-card {
+    border-color: #ef4444;
+    border-style: solid;
+    background: rgba(239, 68, 68, 0.16);
+    box-shadow: 0 0 22px rgba(239, 68, 68, 0.45);
+  }
+  .zone-hint {
+    font-size: 12px;
+    color: rgba(255,255,255,0.28);
+    pointer-events: none;
+  }
+
+  /* 藍色圈圈區域（平時位置） */
+  .zone-blue {
+    width: 100%;
+    height: 125px;
+    border: 2px dashed rgba(59, 130, 246, 0.45);
+    border-radius: 50% / 45%;
+    background: rgba(59, 130, 246, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  /* 技能圖片＋文字卡片（會在藍圈與紅框之間移動） */
+  .skill-card {
+    width: 92%;
+    height: 106px;
+    border-radius: 14px;
+    background: #1e2330;
+    border: 2px solid #3b82f6;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, box-shadow 0.2s;
+  }
+  .skill-card.is-alert {
+    border-color: #ef4444;
+    height: 118px;
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.75);
+    animation: popJump 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes popJump {
+    0% { transform: translateY(60px) scale(0.9); }
+    70% { transform: translateY(-6px) scale(1.04); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  .skill-card img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+  }
+  .skill-card-label {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    background: rgba(10, 12, 18, 0.78);
+    padding: 4px 6px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: bold;
+    color: #fff;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .skill-card.is-alert .skill-card-label {
+    background: rgba(185, 28, 28, 0.9);
+    font-size: 15px;
+  }
+  .skill-card-placeholder {
+    z-index: 1;
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 18px;
+  }
+  .skill-card-key {
+    font-size: 11px;
+    color: #93c5fd;
+    background: rgba(30, 58, 138, 0.8);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .skill-card.is-alert .skill-card-key {
+    color: #fef08a;
+    background: rgba(0, 0, 0, 0.45);
+  }
+
+  /* 下方計時器控制面板 */
   .container {
     position: relative; width: 100%; max-width: 440px;
     background: #1e2330; border-radius: 16px; padding: 16px;
@@ -87,42 +220,22 @@
     text-align: center; font-size: 12px; color: #94a3b8; margin-top: 8px; line-height: 1.5;
   }
 
-  /* 彈出提醒照片視窗 */
-  .alert-modal {
-    position: fixed; inset: 0; z-index: 9999;
-    background: rgba(0, 0, 0, 0.8);
-    display: none; justify-content: center; align-items: center;
-    padding: 20px; backdrop-filter: blur(3px);
-  }
-  .alert-modal.show { display: flex; }
-  .alert-card {
-    background: #1e2330; border: 3px solid var(--alert);
-    border-radius: 16px; padding: 16px; max-width: 92vw; max-height: 88vh;
-    display: flex; flex-direction: column; align-items: center; gap: 12px;
-    box-shadow: 0 16px 48px rgba(0,0,0,0.85);
-    animation: popIn 0.2s ease-out;
-  }
-  @keyframes popIn {
-    0% { transform: scale(0.75); opacity: 0; }
-    100% { transform: scale(1); opacity: 1; }
-  }
-  .alert-title {
-    font-size: 22px; font-weight: bold; color: var(--alert);
-    text-align: center;
-  }
-  .alert-img {
-    max-width: 82vw; max-height: 62vh;
-    border-radius: 10px; object-fit: contain;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
-  }
-  .alert-close {
-    background: var(--alert); color: #fff; padding: 8px 24px;
-    font-size: 15px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold;
+  @media (max-width: 640px) {
+    .stage-wrapper { gap: 8px; }
+    .zone-red { height: 110px; }
+    .zone-blue { height: 100px; }
+    .skill-card { height: 84px; }
+    .skill-card.is-alert { height: 96px; }
+    .skill-card-label { font-size: 12px; }
   }
 </style>
 </head>
 <body>
 
+<!-- 上方 4 欄：紅框（時間到跳上來）+ 藍圈（平時位置） -->
+<div class="stage-wrapper" id="stageWrapper"></div>
+
+<!-- 下方計時器面板 -->
 <div class="container">
   <div class="bg-layer" id="bgLayer"></div>
   <div class="content">
@@ -140,32 +253,22 @@
 
     <div class="hint">
       支援觸控點擊，或按鍵盤 <b>F1~F4</b> / <b>1~4</b> 觸發（需在網頁視窗內）<br>
-      點各技能的 <b>🖼️</b> 可設定時間到時跳出的專屬照片（紫色代表已設定）
+      時間到會<b>自動繼續重新倒數</b>並跳到<b>上方紅框</b><br>
+      再按一次該技能鍵或點圖，就會<b>重置並回到下方藍圈</b>
     </div>
-  </div>
-</div>
-
-<!-- 時間到彈出照片視窗 -->
-<div class="alert-modal" id="alertModal" onclick="closeAlertModal()">
-  <div class="alert-card" onclick="event.stopPropagation()">
-    <div class="alert-title" id="alertTitle">時間到！</div>
-    <img class="alert-img" id="alertImg" src="" alt="提醒照片">
-    <button class="alert-close" onclick="closeAlertModal()">知道了 (Esc)</button>
   </div>
 </div>
 
 <script>
 const skills = [
-  { name: "魅惑", sec: 90,  rem: 90,  run: false, keyLabel: "F1 / 1", img: "" },
-  { name: "黑雷", sec: 30,  rem: 30,  run: false, keyLabel: "F2 / 2", img: "" },
-  { name: "活屍", sec: 120, rem: 120, run: false, keyLabel: "F3 / 3", img: "" },
-  { name: "反盾", sec: 110, rem: 110, run: false, keyLabel: "F4 / 4", img: "" }
+  { name: "魅惑", sec: 90,  rem: 90,  run: false, alert: false, keyLabel: "F1", fullKeyLabel: "F1 / 1", img: "" },
+  { name: "黑雷", sec: 30,  rem: 30,  run: false, alert: false, keyLabel: "F2", fullKeyLabel: "F2 / 2", img: "" },
+  { name: "活屍", sec: 120, rem: 120, run: false, alert: false, keyLabel: "F3", fullKeyLabel: "F3 / 3", img: "" },
+  { name: "反盾", sec: 110, rem: 110, run: false, alert: false, keyLabel: "F4", fullKeyLabel: "F4 / 4", img: "" }
 ];
 
 const listEl = document.getElementById("timerList");
-const alertModal = document.getElementById("alertModal");
-const alertTitle = document.getElementById("alertTitle");
-const alertImg = document.getElementById("alertImg");
+const stageEl = document.getElementById("stageWrapper");
 
 function fmt(s) {
   const m = String(Math.floor(s / 60)).padStart(2, "0");
@@ -186,15 +289,44 @@ function unlockVoice() {
   speak("語音已就緒");
 }
 
-function showAlertModal(skillName, imgData) {
-  if (!imgData) return;
-  alertTitle.textContent = `${skillName} 時間到！`;
-  alertImg.src = imgData;
-  alertModal.classList.add("show");
+function buildSkillCardHtml(sk, i) {
+  const imgTag = sk.img
+    ? `<img src="${sk.img}" alt="${sk.name}">`
+    : `<div class="skill-card-placeholder">尚未選圖</div>`;
+  const statusText = sk.alert ? `${sk.name} 時間到!` : sk.name;
+  return `
+    <div class="skill-card ${sk.alert ? 'is-alert' : ''}" onclick="restart(${i})" title="${sk.alert ? '點擊重置並回到藍圈' : '點擊重新開始倒數'}">
+      ${imgTag}
+      <div class="skill-card-label">
+        <span class="skill-card-key">${sk.keyLabel}</span>
+        <span>${statusText}</span>
+      </div>
+    </div>
+  `;
 }
 
-function closeAlertModal() {
-  alertModal.classList.remove("show");
+function renderStage() {
+  stageEl.innerHTML = "";
+  skills.forEach((sk, i) => {
+    const col = document.createElement("div");
+    col.className = "slot-col";
+
+    const redZone = document.createElement("div");
+    redZone.className = `zone-red ${sk.alert ? 'has-card' : ''}`;
+    redZone.innerHTML = sk.alert
+      ? buildSkillCardHtml(sk, i)
+      : `<span class="zone-hint">${sk.keyLabel} 時間到</span>`;
+
+    const blueZone = document.createElement("div");
+    blueZone.className = "zone-blue";
+    blueZone.innerHTML = sk.alert
+      ? `<span class="zone-hint">${sk.keyLabel}</span>`
+      : buildSkillCardHtml(sk, i);
+
+    col.appendChild(redZone);
+    col.appendChild(blueZone);
+    stageEl.appendChild(col);
+  });
 }
 
 function render() {
@@ -202,23 +334,25 @@ function render() {
   skills.forEach((sk, i) => {
     const row = document.createElement("div");
     row.className = "row";
+    const timeClass = sk.alert ? "alert" : (sk.run ? "running" : "");
     row.innerHTML = `
       <div class="skill-info">
-        <span class="key-badge">[${sk.keyLabel}]</span>
+        <span class="key-badge">[${sk.fullKeyLabel}]</span>
         <span class="skill-name">${sk.name}</span>
       </div>
-      <div class="time-display ${sk.run ? 'running' : ''}" id="time-${i}">${fmt(sk.rem)}</div>
+      <div class="time-display ${timeClass}" id="time-${i}">${fmt(sk.rem)}</div>
       <input type="number" class="sec-input" min="1" max="3600" value="${sk.sec}" onchange="updateSec(${i}, this.value)">
       <div class="img-controls">
-        <label class="btn btn-img-pick ${sk.img ? 'has-img' : ''}" title="${sk.img ? '已設定提醒照片（點此更換）' : '選擇時間到要跳出的照片'}">
+        <label class="btn btn-img-pick ${sk.img ? 'has-img' : ''}" title="${sk.img ? '已設定照片（點此更換）' : '選擇專屬照片'}">
           🖼️<input type="file" accept="image/*" hidden onchange="loadSkillImg(${i}, event)">
         </label>
         ${sk.img ? `<button class="btn-img-del" title="清除照片" onclick="clearSkillImg(${i})">✕</button>` : ''}
       </div>
-      <button class="btn-action ${sk.run ? 'active' : ''}" id="btn-${i}" onclick="toggle(${i})">${sk.run ? '歸零' : '開始'}</button>
+      <button class="btn-action ${sk.run ? 'active' : ''}" id="btn-${i}" onclick="restart(${i})">${sk.run ? '重置' : '開始'}</button>
     `;
     listEl.appendChild(row);
   });
+  renderStage();
 }
 
 function updateSec(i, val) {
@@ -242,7 +376,6 @@ function loadSkillImg(i, e) {
       alert("照片檔案太大，本次可用但重新整理後無法自動保留。建議使用較小的圖片。");
     }
     render();
-    showAlertModal(skills[i].name + "（預覽）", skills[i].img);
   };
   reader.readAsDataURL(file);
 }
@@ -253,62 +386,47 @@ function clearSkillImg(i) {
   render();
 }
 
+// 按下時一律重置秒數、繼續倒數，並把圖片收回到下方藍圈
 function restart(i) {
   const sk = skills[i];
   sk.rem = sk.sec;
   sk.run = true;
+  sk.alert = false;
   const tEl = document.getElementById(`time-${i}`);
   const bEl = document.getElementById(`btn-${i}`);
   tEl.textContent = fmt(sk.rem);
   tEl.className = "time-display running";
-  bEl.textContent = "歸零";
+  bEl.textContent = "重置";
   bEl.className = "btn-action active";
-}
-
-function toggle(i) {
-  const sk = skills[i];
-  if (sk.run) {
-    sk.run = false;
-    sk.rem = sk.sec;
-    const tEl = document.getElementById(`time-${i}`);
-    const bEl = document.getElementById(`btn-${i}`);
-    tEl.textContent = fmt(sk.rem);
-    tEl.className = "time-display";
-    bEl.textContent = "開始";
-    bEl.className = "btn-action";
-  } else {
-    restart(i);
-  }
+  renderStage();
 }
 
 setInterval(() => {
+  let stageChanged = false;
   skills.forEach((sk, i) => {
     if (!sk.run) return;
     sk.rem--;
     const tEl = document.getElementById(`time-${i}`);
     const bEl = document.getElementById(`btn-${i}`);
     if (sk.rem <= 0) {
-      sk.run = false;
+      // 時間到不停止：維持 run = true，立刻重置秒數繼續重計，並讓圖片跳到紅框
+      sk.run = true;
+      sk.alert = true;
       sk.rem = sk.sec;
       tEl.textContent = fmt(sk.rem);
       tEl.className = "time-display alert";
-      bEl.textContent = "開始";
-      bEl.className = "btn-action";
+      bEl.textContent = "重置";
+      bEl.className = "btn-action active";
       speak(sk.name);
-      if (sk.img) {
-        showAlertModal(sk.name, sk.img);
-      }
+      stageChanged = true;
     } else {
       tEl.textContent = fmt(sk.rem);
     }
   });
+  if (stageChanged) renderStage();
 }, 1000);
 
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && alertModal.classList.contains("show")) {
-    closeAlertModal();
-    return;
-  }
   if (e.target.tagName === "INPUT") return;
   const map = { "F1": 0, "1": 0, "F2": 1, "2": 1, "F3": 2, "3": 2, "F4": 3, "4": 3 };
   if (e.key in map) {
