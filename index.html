@@ -9,20 +9,19 @@
     --bg-color: #181c26;
     --panel-bg: rgba(15, 17, 23, 0.85);
     --accent: #3b82f6;
-    --restart: #d97706;
     --running: #facc15;
     --alert: #f87171;
     --ready: #4ade80;
   }
   * { box-sizing: border-box; font-family: "Microsoft JhengHei", system-ui, sans-serif; user-select: none; }
   body {
-    margin: 0; padding: 12px; min-height: 100vh;
+    margin: 0; padding: 16px; min-height: 100vh;
     background-color: var(--bg-color); color: #fff;
     display: flex; justify-content: center; align-items: center;
   }
   .container {
-    position: relative; width: 100%; max-width: 440px;
-    background: #1e2330; border-radius: 16px; padding: 14px;
+    position: relative; width: 100%; max-width: 400px;
+    background: #1e2330; border-radius: 16px; padding: 16px;
     box-shadow: 0 12px 32px rgba(0,0,0,0.6); overflow: hidden;
     border: 1px solid rgba(255,255,255,0.1);
   }
@@ -33,50 +32,44 @@
   }
   .content { position: relative; z-index: 1; }
   .toolbar {
-    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-    justify-content: space-between; margin-bottom: 12px;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    justify-content: space-between; margin-bottom: 14px;
     background: var(--panel-bg); padding: 8px 10px; border-radius: 10px;
   }
   button, label.btn {
     background: #2d3748; color: #fff; border: none; border-radius: 6px;
-    padding: 6px 9px; font-size: 13px; cursor: pointer; font-weight: bold;
-    touch-action: manipulation;
+    padding: 6px 10px; font-size: 13px; cursor: pointer; font-weight: bold;
   }
-  button:active, label.btn:active { transform: scale(0.95); }
+  button:active, label.btn:active { transform: scale(0.96); }
   .btn-voice { background: #0d9488; }
-  .slider-box { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #cbd5e1; }
-  input[type="range"] { width: 60px; accent-color: var(--accent); }
+  .slider-box { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; }
+  input[type="range"] { width: 65px; accent-color: var(--accent); }
   .row {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    background: var(--panel-bg); padding: 10px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel-bg); padding: 10px 12px; border-radius: 12px;
     margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.08);
   }
-  .skill-info { display: flex; flex-direction: column; min-width: 72px; }
+  .skill-info { display: flex; flex-direction: column; width: 95px; }
   .key-badge { font-size: 11px; color: #93c5fd; font-weight: bold; }
-  .skill-name { font-size: 15px; font-weight: bold; }
+  .skill-name { font-size: 16px; font-weight: bold; }
   .time-display {
-    font-family: "Consolas", monospace; font-size: 24px; font-weight: bold;
-    color: var(--ready); min-width: 74px; text-align: center;
+    font-family: "Consolas", monospace; font-size: 26px; font-weight: bold;
+    color: var(--ready); width: 85px; text-align: center;
   }
   .time-display.running { color: var(--running); }
   .time-display.alert { color: var(--alert); }
   .sec-input {
-    width: 50px; background: #0f1117; color: #fff;
+    width: 58px; background: #0f1117; color: #fff;
     border: 1px solid #334155; border-radius: 6px;
-    padding: 6px 2px; text-align: center; font-size: 13px; font-weight: bold;
+    padding: 6px 4px; text-align: center; font-size: 14px; font-weight: bold;
   }
-  .btn-group { display: flex; gap: 5px; }
   .btn-action {
-    width: 54px; padding: 10px 0; font-size: 13px;
+    width: 68px; padding: 10px 0; font-size: 14px;
     background: var(--accent); border-radius: 8px;
   }
-  .btn-action.stop { background: #475569; }
-  .btn-restart {
-    width: 58px; padding: 10px 0; font-size: 13px;
-    background: var(--restart); border-radius: 8px;
-  }
+  .btn-action.active { background: #d97706; }
   .hint {
-    text-align: center; font-size: 12px; color: #94a3b8; margin-top: 6px;
+    text-align: center; font-size: 12px; color: #94a3b8; margin-top: 8px;
   }
 </style>
 </head>
@@ -98,7 +91,7 @@
     <div id="timerList"></div>
 
     <div class="hint">
-      點「<b>🔄 重計</b>」直接歸零並繼續倒數（同鍵盤 <b>F1~F4</b> / <b>1~4</b>）
+      支援觸控點擊，或按鍵盤 <b>F1~F4</b> / <b>1~4</b> 觸發（需在網頁視窗內）
     </div>
   </div>
 </div>
@@ -144,10 +137,7 @@ function render() {
       </div>
       <div class="time-display ${sk.run ? 'running' : ''}" id="time-${i}">${fmt(sk.rem)}</div>
       <input type="number" class="sec-input" min="1" max="3600" value="${sk.sec}" onchange="updateSec(${i}, this.value)">
-      <div class="btn-group">
-        <button class="btn-action ${sk.run ? 'stop' : ''}" id="btn-${i}" onclick="toggle(${i})">${sk.run ? '停止' : '開始'}</button>
-        <button class="btn-restart" onclick="restart(${i})">🔄 重計</button>
-      </div>
+      <button class="btn-action ${sk.run ? 'active' : ''}" id="btn-${i}" onclick="toggle(${i})">${sk.run ? '歸零' : '開始'}</button>
     `;
     listEl.appendChild(row);
   });
@@ -170,8 +160,8 @@ function restart(i) {
   const bEl = document.getElementById(`btn-${i}`);
   tEl.textContent = fmt(sk.rem);
   tEl.className = "time-display running";
-  bEl.textContent = "停止";
-  bEl.className = "btn-action stop";
+  bEl.textContent = "歸零";
+  bEl.className = "btn-action active";
 }
 
 function toggle(i) {
