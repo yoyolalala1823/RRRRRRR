@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Artale 阿卡伊農計時器 (純網頁安全版)</title>
+<style>
+  :root {
+    --bg-color: #181c26;
+    --panel-bg: rgba(15, 17, 23, 0.85);
+    --accent: #3b82f6;
+    --running: #facc15;
+    --alert: #f87171;
+    --ready: #4ade80;
+  }
+  * { box-sizing: border-box; font-family: "Microsoft JhengHei", system-ui, sans-serif; user-select: none; }
+  body {
+    margin: 0; padding: 16px; min-height: 100vh;
+    background-color: var(--bg-color); color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    gap: 20px;
+  }
+
+  /* 上方四欄：圖片框 + 綠色同步秒數框 */
+  .zone-row {
+    width: 100%; max-width: 960px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  }
+
+  .top-slot {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+
+  /* 圖片框（平時藍色，時間到變紅色並持續震動） */
+  .zone-frame {
+    width: 100%; height: 145px;
+    border: 2.5px solid rgba(59, 130, 246, 0.75);
+    border-radius: 16px;
+    background: rgba(59, 130, 246, 0.08);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+  .zone-frame.is-alert {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.2);
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.7);
+    animation: alertShake 0.45s infinite ease-in-out;
+  }
+
+  @keyframes alertShake {
+    0%   { transform: translate(0, 0) rotate(0deg); }
+    15%  { transform: translate(-4px, -1px) rotate(-1.5deg); }
+    30%  { transform: translate(4px, 1px) rotate(1.5deg); }
+    45%  { transform: translate(-4px, 1px) rotate(-1deg); }
+    60%  { transform: translate(4px, -1px) rotate(1deg); }
+    75%  { transform: translate(-2px, 0) rotate(-0.5deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+
+  /* 同步顯示倒數秒數框（綠色計時框） */
+  .zone-green {
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(74, 222, 128, 0.45);
+    background: rgba(15, 23, 20, 0.85);
+    font-family: "Consolas", monospace;
+    font-size: 26px;
+    font-weight: bold;
+    text-align: center;
+    color: var(--ready);
+    letter-spacing: 1px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+  .zone-green.running {
+    color: var(--running);
+    border-color: rgba(250, 204, 21, 0.55);
+  }
+  .zone-green.alert {
+    color: var(--alert);
+    border-color: rgba(248, 113, 113, 0.85);
+    background: rgba(69, 10, 10, 0.6);
+  }
+
+  /* 技能圖片＋文字卡片 */
+  .skill-card {
+    width: 94%; height: 90%; border-radius: 12px;
+    background: #1e2330; border: 1.5px solid rgba(59, 130, 246, 0.5);
+    overflow: hidden; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+  }
+  .skill-card.is-alert {
+    border-color: #ef4444;
+  }
+  .skill-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+  .skill-card-label {
+    position: absolute; bottom: 0; left: 0; right: 0; z-index: 1;
+    background: rgba(10, 12, 18, 0.78); padding: 2px 5px;
+    text-align: center; font-size: 11px; font-weight: bold; color: #fff;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .skill-card.is-alert .skill-card-label { background: rgba(185, 28, 28, 0.9); font-size: 12px; }
+  .skill-card-placeholder { z-index: 1; font-size: 11px; color: #94a3b8; margin-bottom: 14px; }
+  .skill-card-key { font-size: 9px; color: #93c5fd; background: rgba(30, 58, 138, 0.85); padding: 1px 4px; border-radius: 3px; }
+  .skill-card.is-alert .skill-card-key { color: #fef08a; background: rgba(0, 0, 0, 0.45); }
+
+  /* 下方計時器控制面板 */
+  .container {
+    position: relative; width: 100%; max-width: 490px;
+    background: #1e2330; border-radius: 16px; padding: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.6); overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .bg-layer {
+    position: absolute; inset: 0; z-index: 0;
+    background-size: cover; background-position: center;
+    opacity: 0.45; pointer-events: none; transition: opacity 0.1s;
+  }
+  .content { position: relative; z-index: 1; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    justify-content: space-between; margin-bottom: 14px;
+    background: var(--panel-bg); padding: 8px 10px; border-radius: 10px;
+  }
+  button, label.btn {
+    background: #2d3748; color: #fff; border: none; border-radius: 6px;
+    padding: 6px 10px; font-size: 13px; cursor: pointer; font-weight: bold;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  button:active, label.btn:active { transform: scale(0.96); }
+  .btn-voice { background: #0d9488; }
+  .slider-box { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; }
+  input[type="range"] { width: 65px; accent-color: var(--accent); }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--panel-bg); padding: 10px 10px; border-radius: 12px;
+    margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.08);
+  }
+  .skill-info { display: flex; flex-direction: column; width: 72px; flex-shrink: 0; }
+  .key-badge { font-size: 11px; color: #93c5fd; font-weight: bold; }
+  .skill-name { font-size: 16px; font-weight: bold; }
+  .time-display {
+    font-family: "Consolas", monospace; font-size: 24px; font-weight: bold;
+    color: var(--ready); width: 74px; text-align: center; flex-shrink: 0;
+  }
+  .time-display.running { color: var(--running); }
+  .time-display.alert { color: var(--alert); }
+  .sec-input {
+    width: 52px; background: #0f1117; color: #fff;
+    border: 1px solid #334155; border-radius: 6px;
+    padding: 6px 4px; text-align: center; font-size: 14px; font-weight: bold;
+    flex-shrink: 0;
+  }
+  .img-controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .btn-img-pick { background: #334155; padding: 6px 8px; font-size: 13px; border-radius: 6px; }
+  .btn-img-pick.has-img { background: #7c3aed; box-shadow: 0 0 8px rgba(124, 58, 237, 0.6); }
+  .btn-img-del { background: #475569; padding: 6px 6px; font-size: 11px; border-radius: 6px; }
+  .action-group { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .btn-action { width: 52px; padding: 9px 0; font-size: 13px; background: var(--accent); border-radius: 8px; }
+  .btn-action.active { background: #d97706; }
+  .btn-stop { width: 48px; padding: 9px 0; font-size: 13px; background: #475569; border-radius: 8px; }
+  .btn-stop:hover { background: #dc2626; }
+  .hint { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 8px; line-height: 1.5; }
+  @media (max-width: 640px) {
+    .zone-row { gap: 8px; }
+    .zone-frame { height: 110px; }
+    .zone-green { font-size: 20px; padding: 4px 6px; }
+    .skill-card-label { font-size: 10px; }
+    .row { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="zone-row" id="topRow"></div>
+
+<div class="container">
+  <div class="bg-layer" id="bgLayer"></div>
+  <div class="content">
+    <div class="toolbar">
+      <button class="btn-voice" onclick="unlockVoice()">🔊 解鎖語音</button>
+      <label class="btn">🖼️ 背景圖<input type="file" accept="image/*" hidden onchange="loadBg(event)"></label>
+      <button onclick="clearBg()">✕</button>
+      <div class="slider-box">
+        <span>圖淡</span>
+        <input type="range" id="alphaRange" min="0" max="100" value="45" oninput="setAlpha(this.value)">
+      </div>
+    </div>
+
+    <div id="timerList"></div>
+
+    <div class="hint">
+      支援觸控點擊，或按鍵盤 <b>F1~F4</b> / <b>1~4</b> 觸發（需在網頁視窗內）<br>
+      時間到外框會變<b>紅色並持續震動</b>（秒數一樣會自動繼續重計）<br>
+      按「重置」/ 該技能鍵會<b>停止震動並重新倒數</b>；按「停止」則<b>歸零並暫停</b>
+    </div>
+  </div>
+</div>
+
+<script>
+const skills = [
+  { name: "魅惑", sec: 90,  rem: 90,  run: false, alert: false, keyLabel: "F1", fullKeyLabel: "F1 / 1", img: "" },
+  { name: "黑雷", sec: 30,  rem: 30,  run: false, alert: false, keyLabel: "F2", fullKeyLabel: "F2 / 2", img: "" },
+  { name: "活屍", sec: 120, rem: 120, run: false, alert: false, keyLabel: "F3", fullKeyLabel: "F3 / 3", img: "" },
+  { name: "反盾", sec: 110, rem: 110, run: false, alert: false, keyLabel: "F4", fullKeyLabel: "F4 / 4", img: "" }
+];
+
+let listEl, topRowEl;
+
+function fmt(s) {
+  const m = String(Math.floor(s / 60)).padStart(2, "0");
+  const sec = String(s % 60).padStart(2, "0");
+  return `${m}:${sec}`;
+}
+
+function speak(text) {
+  try {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-TW";
+    u.rate = 1.15;
+    window.speechSynthesis.speak(u);
+  } catch (e
