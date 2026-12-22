@@ -20,72 +20,363 @@
     display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
     gap: 20px;
   }
-
-  /* 四欄共用容器（最上排紅框、最下排藍圈） */
   .zone-row {
-    width: 100%;
-    max-width: 960px;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
+    width: 100%; max-width: 960px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
   }
-
-  /* 紅色框框區域（最上排：時間到跳上來） */
   .zone-red {
-    width: 100%;
-    height: 135px;
+    width: 100%; height: 135px;
     border: 2px dashed rgba(248, 113, 113, 0.45);
-    border-radius: 16px;
-    background: rgba(248, 113, 113, 0.06);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    transition: border-color 0.2s, background 0.2s;
+    border-radius: 16px; background: rgba(248, 113, 113, 0.06);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; transition: border-color 0.2s, background 0.2s;
   }
   .zone-red.has-card {
-    border-color: #ef4444;
-    border-style: solid;
+    border-color: #ef4444; border-style: solid;
     background: rgba(239, 68, 68, 0.16);
     box-shadow: 0 0 22px rgba(239, 68, 68, 0.45);
   }
-  .zone-hint {
-    font-size: 12px;
-    color: rgba(255,255,255,0.28);
-    pointer-events: none;
-  }
-
-  /* 藍色圈圈區域（最下排：平時位置） */
+  .zone-hint { font-size: 12px; color: rgba(255,255,255,0.28); pointer-events: none; }
   .zone-blue {
-    width: 100%;
-    height: 125px;
+    width: 100%; height: 125px;
     border: 2px dashed rgba(59, 130, 246, 0.45);
-    border-radius: 50% / 45%;
-    background: rgba(59, 130, 246, 0.06);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    border-radius: 50% / 45%; background: rgba(59, 130, 246, 0.06);
+    display: flex; align-items: center; justify-content: center;
     position: relative;
   }
-
-  /* 技能圖片＋文字卡片 */
   .skill-card {
-    width: 92%;
-    height: 106px;
-    border-radius: 14px;
-    background: #1e2330;
-    border: 2px solid #3b82f6;
-    overflow: hidden;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+    width: 92%; height: 106px; border-radius: 14px;
+    background: #1e2330; border: 2px solid #3b82f6;
+    overflow: hidden; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.45);
     transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, box-shadow 0.2s;
   }
   .skill-card.is-alert {
-    border-color: #ef4444;
-    height: 118px;
-    box-shadow: 0 0 20px rgba(239, 68, 68, 0.75
+    border-color: #ef4444; height: 118px;
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.75);
+    animation: popJump 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes popJump {
+    0% { transform: scale(0.85); opacity: 0.7; }
+    70% { transform: scale(1.04); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .skill-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+  .skill-card-label {
+    position: absolute; bottom: 0; left: 0; right: 0; z-index: 1;
+    background: rgba(10, 12, 18, 0.78); padding: 4px 6px;
+    text-align: center; font-size: 14px; font-weight: bold; color: #fff;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .skill-card.is-alert .skill-card-label { background: rgba(185, 28, 28, 0.9); font-size: 15px; }
+  .skill-card-placeholder { z-index: 1; font-size: 12px; color: #94a3b8; margin-bottom: 18px; }
+  .skill-card-key { font-size: 11px; color: #93c5fd; background: rgba(30, 58, 138, 0.8); padding: 1px 5px; border-radius: 4px; }
+  .skill-card.is-alert .skill-card-key { color: #fef08a; background: rgba(0, 0, 0, 0.45); }
+  .container {
+    position: relative; width: 100%; max-width: 440px;
+    background: #1e2330; border-radius: 16px; padding: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.6); overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .bg-layer {
+    position: absolute; inset: 0; z-index: 0;
+    background-size: cover; background-position: center;
+    opacity: 0.45; pointer-events: none; transition: opacity 0.1s;
+  }
+  .content { position: relative; z-index: 1; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    justify-content: space-between; margin-bottom: 14px;
+    background: var(--panel-bg); padding: 8px 10px; border-radius: 10px;
+  }
+  button, label.btn {
+    background: #2d3748; color: #fff; border: none; border-radius: 6px;
+    padding: 6px 10px; font-size: 13px; cursor: pointer; font-weight: bold;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  button:active, label.btn:active { transform: scale(0.96); }
+  .btn-voice { background: #0d9488; }
+  .slider-box { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; }
+  input[type="range"] { width: 65px; accent-color: var(--accent); }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--panel-bg); padding: 10px 10px; border-radius: 12px;
+    margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.08);
+  }
+  .skill-info { display: flex; flex-direction: column; width: 78px; flex-shrink: 0; }
+  .key-badge { font-size: 11px; color: #93c5fd; font-weight: bold; }
+  .skill-name { font-size: 16px; font-weight: bold; }
+  .time-display {
+    font-family: "Consolas", monospace; font-size: 24px; font-weight: bold;
+    color: var(--ready); width: 76px; text-align: center; flex-shrink: 0;
+  }
+  .time-display.running { color: var(--running); }
+  .time-display.alert { color: var(--alert); }
+  .sec-input {
+    width: 54px; background: #0f1117; color: #fff;
+    border: 1px solid #334155; border-radius: 6px;
+    padding: 6px 4px; text-align: center; font-size: 14px; font-weight: bold;
+    flex-shrink: 0;
+  }
+  .img-controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .btn-img-pick { background: #334155; padding: 6px 8px; font-size: 13px; border-radius: 6px; }
+  .btn-img-pick.has-img { background: #7c3aed; box-shadow: 0 0 8px rgba(124, 58, 237, 0.6); }
+  .btn-img-del { background: #475569; padding: 6px 6px; font-size: 11px; border-radius: 6px; }
+  .btn-action { width: 60px; padding: 9px 0; font-size: 14px; background: var(--accent); border-radius: 8px; flex-shrink: 0; }
+  .btn-action.active { background: #d97706; }
+  .hint { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 8px; line-height: 1.5; }
+  @media (max-width: 640px) {
+    .zone-row { gap: 8px; }
+    .zone-red { height: 110px; }
+    .zone-blue { height: 100px; }
+    .skill-card { height: 84px; }
+    .skill-card.is-alert { height: 96px; }
+    .skill-card-label { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="zone-row" id="redRow"></div>
+
+<div class="container">
+  <div class="bg-layer" id="bgLayer"></div>
+  <div class="content">
+    <div class="toolbar">
+      <button class="btn-voice" onclick="unlockVoice()">🔊 解鎖語音</button>
+      <label class="btn">🖼️ 背景圖<input type="file" accept="image/*" hidden onchange="loadBg(event)"></label>
+      <button onclick="clearBg()">✕</button>
+      <div class="slider-box">
+        <span>圖淡</span>
+        <input type="range" id="alphaRange" min="0" max="100" value="45" oninput="setAlpha(this.value)">
+      </div>
+    </div>
+
+    <div id="timerList"></div>
+
+    <div class="hint">
+      支援觸控點擊，或按鍵盤 <b>F1~F4</b> / <b>1~4</b> 觸發（需在網頁視窗內）<br>
+      時間到會<b>自動繼續重新倒數</b>並跳到<b>上方紅框</b><br>
+      再按一次該技能鍵或點圖，就會<b>重置並回到下方藍圈</b>
+    </div>
+  </div>
+</div>
+
+<div class="zone-row" id="blueRow"></div>
+
+<script>
+const skills = [
+  { name: "魅惑", sec: 90,  rem: 90,  run: false, alert: false, keyLabel: "F1", fullKeyLabel: "F1 / 1", img: "" },
+  { name: "黑雷", sec: 30,  rem: 30,  run: false, alert: false, keyLabel: "F2", fullKeyLabel: "F2 / 2", img: "" },
+  { name: "活屍", sec: 120, rem: 120, run: false, alert: false, keyLabel: "F3", fullKeyLabel: "F3 / 3", img: "" },
+  { name: "反盾", sec: 110, rem: 110, run: false, alert: false, keyLabel: "F4", fullKeyLabel: "F4 / 4", img: "" }
+];
+
+let listEl, redRowEl, blueRowEl;
+
+function fmt(s) {
+  const m = String(Math.floor(s / 60)).padStart(2, "0");
+  const sec = String(s % 60).padStart(2, "0");
+  return `${m}:${sec}`;
+}
+
+function speak(text) {
+  try {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-TW";
+    u.rate = 1.15;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function unlockVoice() {
+  speak("語音已就緒");
+}
+
+function buildSkillCardHtml(sk, i) {
+  const imgTag = sk.img
+    ? `<img src="${sk.img}" alt="${sk.name}">`
+    : `<div class="skill-card-placeholder">尚未選圖</div>`;
+  return `
+    <div class="skill-card ${sk.alert ? 'is-alert' : ''}" onclick="restart(${i})" title="${sk.alert ? '點擊重置並回到藍圈' : '點擊重新開始倒數'}">
+      ${imgTag}
+      <div class="skill-card-label">
+        <span class="skill-card-key">${sk.keyLabel}</span>
+        <span>${sk.name}</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderStage() {
+  if (!redRowEl || !blueRowEl) return;
+  redRowEl.innerHTML = "";
+  blueRowEl.innerHTML = "";
+  skills.forEach((sk, i) => {
+    const redZone = document.createElement("div");
+    redZone.className = `zone-red ${sk.alert ? 'has-card' : ''}`;
+    redZone.innerHTML = sk.alert
+      ? buildSkillCardHtml(sk, i)
+      : `<span class="zone-hint">${sk.keyLabel}</span>`;
+
+    const blueZone = document.createElement("div");
+    blueZone.className = "zone-blue";
+    blueZone.innerHTML = sk.alert
+      ? `<span class="zone-hint">${sk.keyLabel}</span>`
+      : buildSkillCardHtml(sk, i);
+
+    redRowEl.appendChild(redZone);
+    blueRowEl.appendChild(blueZone);
+  });
+}
+
+function render() {
+  if (!listEl) return;
+  listEl.innerHTML = "";
+  skills.forEach((sk, i) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const timeClass = sk.alert ? "alert" : (sk.run ? "running" : "");
+    row.innerHTML = `
+      <div class="skill-info">
+        <span class="key-badge">[${sk.fullKeyLabel}]</span>
+        <span class="skill-name">${sk.name}</span>
+      </div>
+      <div class="time-display ${timeClass}" id="time-${i}">${fmt(sk.rem)}</div>
+      <input type="number" class="sec-input" min="1" max="3600" value="${sk.sec}" onchange="updateSec(${i}, this.value)">
+      <div class="img-controls">
+        <label class="btn btn-img-pick ${sk.img ? 'has-img' : ''}" title="${sk.img ? '已設定照片（點此更換）' : '選擇專屬照片'}">
+          🖼️<input type="file" accept="image/*" hidden onchange="loadSkillImg(${i}, event)">
+        </label>
+        ${sk.img ? `<button class="btn-img-del" title="清除照片" onclick="clearSkillImg(${i})">✕</button>` : ''}
+      </div>
+      <button class="btn-action ${sk.run ? 'active' : ''}" id="btn-${i}" onclick="restart(${i})">${sk.run ? '重置' : '開始'}</button>
+    `;
+    listEl.appendChild(row);
+  });
+  renderStage();
+}
+
+function updateSec(i, val) {
+  const v = Math.max(1, parseInt(val, 10) || 1);
+  skills[i].sec = v;
+  if (!skills[i].run) {
+    skills[i].rem = v;
+    const tEl = document.getElementById(`time-${i}`);
+    if (tEl) tEl.textContent = fmt(v);
+  }
+}
+
+function loadSkillImg(i, e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    skills[i].img = ev.target.result;
+    try {
+      localStorage.setItem(`artale_skill_img_${i}`, ev.target.result);
+    } catch (err) {
+      alert("照片檔案太大，本次可用但重新整理後無法自動保留。建議使用較小的圖片。");
+    }
+    render();
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearSkillImg(i) {
+  skills[i].img = "";
+  try { localStorage.removeItem(`artale_skill_img_${i}`); } catch (e) {}
+  render();
+}
+
+function restart(i) {
+  const sk = skills[i];
+  sk.rem = sk.sec;
+  sk.run = true;
+  sk.alert = false;
+  const tEl = document.getElementById(`time-${i}`);
+  const bEl = document.getElementById(`btn-${i}`);
+  if (tEl) { tEl.textContent = fmt(sk.rem); tEl.className = "time-display running"; }
+  if (bEl) { bEl.textContent = "重置"; bEl.className = "btn-action active"; }
+  renderStage();
+}
+
+function loadBg(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    document.getElementById("bgLayer").style.backgroundImage = `url(${ev.target.result})`;
+    try { localStorage.setItem("artale_bg", ev.target.result); } catch (err) {}
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearBg() {
+  document.getElementById("bgLayer").style.backgroundImage = "none";
+  try { localStorage.removeItem("artale_bg"); } catch (e) {}
+}
+
+function setAlpha(val) {
+  document.getElementById("bgLayer").style.opacity = val / 100;
+  try { localStorage.setItem("artale_alpha", val); } catch (e) {}
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.target && e.target.tagName === "INPUT") return;
+  const map = { "F1": 0, "1": 0, "F2": 1, "2": 1, "F3": 2, "3": 2, "F4": 3, "4": 3 };
+  if (e.key in map) {
+    e.preventDefault();
+    restart(map[e.key]);
+  }
+});
+
+setInterval(() => {
+  let stageChanged = false;
+  skills.forEach((sk, i) => {
+    if (!sk.run) return;
+    sk.rem--;
+    const tEl = document.getElementById(`time-${i}`);
+    const bEl = document.getElementById(`btn-${i}`);
+    if (sk.rem <= 0) {
+      sk.run = true;
+      sk.alert = true;
+      sk.rem = sk.sec;
+      if (tEl) { tEl.textContent = fmt(sk.rem); tEl.className = "time-display alert"; }
+      if (bEl) { bEl.textContent = "重置"; bEl.className = "btn-action active"; }
+      speak(sk.name);
+      stageChanged = true;
+    } else if (tEl) {
+      tEl.textContent = fmt(sk.rem);
+    }
+  });
+  if (stageChanged) renderStage();
+}, 1000);
+
+window.addEventListener("DOMContentLoaded", () => {
+  listEl = document.getElementById("timerList");
+  redRowEl = document.getElementById("redRow");
+  blueRowEl = document.getElementById("blueRow");
+
+  try {
+    skills.forEach((sk, i) => {
+      const savedImg = localStorage.getItem(`artale_skill_img_${i}`);
+      if (savedImg) sk.img = savedImg;
+    });
+    const savedBg = localStorage.getItem("artale_bg");
+    const savedAlpha = localStorage.getItem("artale_alpha");
+    if (savedBg) document.getElementById("bgLayer").style.backgroundImage = `url(${savedBg})`;
+    if (savedAlpha !== null) {
+      document.getElementById("alphaRange").value = savedAlpha;
+      document.getElementById("bgLayer").style.opacity = savedAlpha / 100;
+    }
+  } catch (e) {}
+
+  render();
+});
+</script>
+</body>
+</html>
