@@ -18,11 +18,18 @@
     margin: 0; padding: 16px; min-height: 100vh;
     background-color: var(--bg-color); color: #fff;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-    gap: 20px;
+    gap: 18px;
   }
+
+  /* 四欄共用容器 */
   .zone-row {
     width: 100%; max-width: 960px;
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  }
+
+  /* 上排：紅色框框 + 綠色同步秒數區 */
+  .top-slot {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
   }
   .zone-red {
     width: 100%; height: 135px;
@@ -36,7 +43,35 @@
     background: rgba(239, 68, 68, 0.16);
     box-shadow: 0 0 22px rgba(239, 68, 68, 0.45);
   }
+
+  /* 綠色框框：同步顯示倒數秒數 */
+  .zone-green {
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(74, 222, 128, 0.45);
+    background: rgba(15, 23, 20, 0.85);
+    font-family: "Consolas", monospace;
+    font-size: 26px;
+    font-weight: bold;
+    text-align: center;
+    color: var(--ready);
+    letter-spacing: 1px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  }
+  .zone-green.running {
+    color: var(--running);
+    border-color: rgba(250, 204, 21, 0.55);
+  }
+  .zone-green.alert {
+    color: var(--alert);
+    border-color: rgba(248, 113, 113, 0.8);
+    background: rgba(69, 10, 10, 0.55);
+  }
+
   .zone-hint { font-size: 12px; color: rgba(255,255,255,0.28); pointer-events: none; }
+
+  /* 最下排：藍色圈圈區域（平時位置） */
   .zone-blue {
     width: 100%; height: 125px;
     border: 2px dashed rgba(59, 130, 246, 0.45);
@@ -44,6 +79,8 @@
     display: flex; align-items: center; justify-content: center;
     position: relative;
   }
+
+  /* 技能圖片＋文字卡片（文字稍微縮小） */
   .skill-card {
     width: 92%; height: 106px; border-radius: 14px;
     background: #1e2330; border: 2px solid #3b82f6;
@@ -65,14 +102,16 @@
   .skill-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
   .skill-card-label {
     position: absolute; bottom: 0; left: 0; right: 0; z-index: 1;
-    background: rgba(10, 12, 18, 0.78); padding: 4px 6px;
-    text-align: center; font-size: 14px; font-weight: bold; color: #fff;
-    display: flex; align-items: center; justify-content: center; gap: 5px;
+    background: rgba(10, 12, 18, 0.76); padding: 2px 5px;
+    text-align: center; font-size: 11px; font-weight: bold; color: #fff;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
   }
-  .skill-card.is-alert .skill-card-label { background: rgba(185, 28, 28, 0.9); font-size: 15px; }
-  .skill-card-placeholder { z-index: 1; font-size: 12px; color: #94a3b8; margin-bottom: 18px; }
-  .skill-card-key { font-size: 11px; color: #93c5fd; background: rgba(30, 58, 138, 0.8); padding: 1px 5px; border-radius: 4px; }
+  .skill-card.is-alert .skill-card-label { background: rgba(185, 28, 28, 0.88); font-size: 12px; }
+  .skill-card-placeholder { z-index: 1; font-size: 11px; color: #94a3b8; margin-bottom: 14px; }
+  .skill-card-key { font-size: 9px; color: #93c5fd; background: rgba(30, 58, 138, 0.85); padding: 1px 4px; border-radius: 3px; }
   .skill-card.is-alert .skill-card-key { color: #fef08a; background: rgba(0, 0, 0, 0.45); }
+
+  /* 中間計時器控制面板 */
   .container {
     position: relative; width: 100%; max-width: 440px;
     background: #1e2330; border-radius: 16px; padding: 16px;
@@ -129,10 +168,11 @@
   @media (max-width: 640px) {
     .zone-row { gap: 8px; }
     .zone-red { height: 110px; }
+    .zone-green { font-size: 20px; padding: 4px 6px; }
     .zone-blue { height: 100px; }
     .skill-card { height: 84px; }
     .skill-card.is-alert { height: 96px; }
-    .skill-card-label { font-size: 12px; }
+    .skill-card-label { font-size: 10px; }
   }
 </style>
 </head>
@@ -216,11 +256,25 @@ function renderStage() {
   redRowEl.innerHTML = "";
   blueRowEl.innerHTML = "";
   skills.forEach((sk, i) => {
+    const timeClass = sk.alert ? "alert" : (sk.run ? "running" : "");
+
+    const topSlot = document.createElement("div");
+    topSlot.className = "top-slot";
+
     const redZone = document.createElement("div");
     redZone.className = `zone-red ${sk.alert ? 'has-card' : ''}`;
     redZone.innerHTML = sk.alert
       ? buildSkillCardHtml(sk, i)
       : `<span class="zone-hint">${sk.keyLabel}</span>`;
+
+    const greenZone = document.createElement("div");
+    greenZone.className = `zone-green ${timeClass}`;
+    greenZone.id = `top-time-${i}`;
+    greenZone.textContent = fmt(sk.rem);
+
+    topSlot.appendChild(redZone);
+    topSlot.appendChild(greenZone);
+    redRowEl.appendChild(topSlot);
 
     const blueZone = document.createElement("div");
     blueZone.className = "zone-blue";
@@ -228,9 +282,25 @@ function renderStage() {
       ? `<span class="zone-hint">${sk.keyLabel}</span>`
       : buildSkillCardHtml(sk, i);
 
-    redRowEl.appendChild(redZone);
     blueRowEl.appendChild(blueZone);
   });
+}
+
+function syncTimeUI(i) {
+  const sk = skills[i];
+  const timeClass = sk.alert ? "alert" : (sk.run ? "running" : "");
+  const formatted = fmt(sk.rem);
+
+  const tEl = document.getElementById(`time-${i}`);
+  if (tEl) {
+    tEl.textContent = formatted;
+    tEl.className = `time-display ${timeClass}`;
+  }
+  const topEl = document.getElementById(`top-time-${i}`);
+  if (topEl) {
+    topEl.textContent = formatted;
+    topEl.className = `zone-green ${timeClass}`;
+  }
 }
 
 function render() {
@@ -265,8 +335,7 @@ function updateSec(i, val) {
   skills[i].sec = v;
   if (!skills[i].run) {
     skills[i].rem = v;
-    const tEl = document.getElementById(`time-${i}`);
-    if (tEl) tEl.textContent = fmt(v);
+    syncTimeUI(i);
   }
 }
 
@@ -297,9 +366,8 @@ function restart(i) {
   sk.rem = sk.sec;
   sk.run = true;
   sk.alert = false;
-  const tEl = document.getElementById(`time-${i}`);
+  syncTimeUI(i);
   const bEl = document.getElementById(`btn-${i}`);
-  if (tEl) { tEl.textContent = fmt(sk.rem); tEl.className = "time-display running"; }
   if (bEl) { bEl.textContent = "重置"; bEl.className = "btn-action active"; }
   renderStage();
 }
@@ -339,19 +407,16 @@ setInterval(() => {
   skills.forEach((sk, i) => {
     if (!sk.run) return;
     sk.rem--;
-    const tEl = document.getElementById(`time-${i}`);
-    const bEl = document.getElementById(`btn-${i}`);
     if (sk.rem <= 0) {
       sk.run = true;
       sk.alert = true;
       sk.rem = sk.sec;
-      if (tEl) { tEl.textContent = fmt(sk.rem); tEl.className = "time-display alert"; }
+      const bEl = document.getElementById(`btn-${i}`);
       if (bEl) { bEl.textContent = "重置"; bEl.className = "btn-action active"; }
       speak(sk.name);
       stageChanged = true;
-    } else if (tEl) {
-      tEl.textContent = fmt(sk.rem);
     }
+    syncTimeUI(i);
   });
   if (stageChanged) renderStage();
 }, 1000);
