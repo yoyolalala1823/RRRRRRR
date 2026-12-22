@@ -18,33 +18,47 @@
     margin: 0; padding: 16px; min-height: 100vh;
     background-color: var(--bg-color); color: #fff;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-    gap: 18px;
+    gap: 20px;
   }
 
-  /* 四欄共用容器 */
+  /* 上方四欄：圖片框 + 同步秒數框 */
   .zone-row {
     width: 100%; max-width: 960px;
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
   }
 
-  /* 上排：紅色框框 + 綠色同步秒數區 */
   .top-slot {
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
-  }
-  .zone-red {
-    width: 100%; height: 135px;
-    border: 2px dashed rgba(248, 113, 113, 0.45);
-    border-radius: 16px; background: rgba(248, 113, 113, 0.06);
-    display: flex; align-items: center; justify-content: center;
-    position: relative; transition: border-color 0.2s, background 0.2s;
-  }
-  .zone-red.has-card {
-    border-color: #ef4444; border-style: solid;
-    background: rgba(239, 68, 68, 0.16);
-    box-shadow: 0 0 22px rgba(239, 68, 68, 0.45);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
   }
 
-  /* 綠色框框：同步顯示倒數秒數 */
+  /* 單一圖片框（平時藍色，時間到變紅色並持續震動） */
+  .zone-frame {
+    width: 100%; height: 145px;
+    border: 2.5px solid rgba(59, 130, 246, 0.75);
+    border-radius: 16px;
+    background: rgba(59, 130, 246, 0.08);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+  .zone-frame.is-alert {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.2);
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.7);
+    animation: alertShake 0.45s infinite ease-in-out;
+  }
+
+  @keyframes alertShake {
+    0%   { transform: translate(0, 0) rotate(0deg); }
+    15%  { transform: translate(-4px, -1px) rotate(-1.5deg); }
+    30%  { transform: translate(4px, 1px) rotate(1.5deg); }
+    45%  { transform: translate(-4px, 1px) rotate(-1deg); }
+    60%  { transform: translate(4px, -1px) rotate(1deg); }
+    75%  { transform: translate(-2px, 0) rotate(-0.5deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+
+  /* 同步顯示倒數秒數框 */
   .zone-green {
     width: 100%;
     padding: 6px 10px;
@@ -65,53 +79,34 @@
   }
   .zone-green.alert {
     color: var(--alert);
-    border-color: rgba(248, 113, 113, 0.8);
-    background: rgba(69, 10, 10, 0.55);
+    border-color: rgba(248, 113, 113, 0.85);
+    background: rgba(69, 10, 10, 0.6);
   }
 
-  .zone-hint { font-size: 12px; color: rgba(255,255,255,0.28); pointer-events: none; }
-
-  /* 最下排：藍色圈圈區域（平時位置） */
-  .zone-blue {
-    width: 100%; height: 125px;
-    border: 2px dashed rgba(59, 130, 246, 0.45);
-    border-radius: 50% / 45%; background: rgba(59, 130, 246, 0.06);
-    display: flex; align-items: center; justify-content: center;
-    position: relative;
-  }
-
-  /* 技能圖片＋文字卡片（文字稍微縮小） */
+  /* 技能圖片＋文字卡片 */
   .skill-card {
-    width: 92%; height: 106px; border-radius: 14px;
-    background: #1e2330; border: 2px solid #3b82f6;
+    width: 94%; height: 90%; border-radius: 12px;
+    background: #1e2330; border: 1.5px solid rgba(59, 130, 246, 0.5);
     overflow: hidden; position: relative;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.45);
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, box-shadow 0.2s;
   }
   .skill-card.is-alert {
-    border-color: #ef4444; height: 118px;
-    box-shadow: 0 0 20px rgba(239, 68, 68, 0.75);
-    animation: popJump 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  @keyframes popJump {
-    0% { transform: scale(0.85); opacity: 0.7; }
-    70% { transform: scale(1.04); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
+    border-color: #ef4444;
   }
   .skill-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
   .skill-card-label {
     position: absolute; bottom: 0; left: 0; right: 0; z-index: 1;
-    background: rgba(10, 12, 18, 0.76); padding: 2px 5px;
+    background: rgba(10, 12, 18, 0.78); padding: 2px 5px;
     text-align: center; font-size: 11px; font-weight: bold; color: #fff;
     display: flex; align-items: center; justify-content: center; gap: 4px;
   }
-  .skill-card.is-alert .skill-card-label { background: rgba(185, 28, 28, 0.88); font-size: 12px; }
+  .skill-card.is-alert .skill-card-label { background: rgba(185, 28, 28, 0.9); font-size: 12px; }
   .skill-card-placeholder { z-index: 1; font-size: 11px; color: #94a3b8; margin-bottom: 14px; }
   .skill-card-key { font-size: 9px; color: #93c5fd; background: rgba(30, 58, 138, 0.85); padding: 1px 4px; border-radius: 3px; }
   .skill-card.is-alert .skill-card-key { color: #fef08a; background: rgba(0, 0, 0, 0.45); }
 
-  /* 中間計時器控制面板 */
+  /* 下方計時器控制面板 */
   .container {
     position: relative; width: 100%; max-width: 440px;
     background: #1e2330; border-radius: 16px; padding: 16px;
@@ -167,18 +162,15 @@
   .hint { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 8px; line-height: 1.5; }
   @media (max-width: 640px) {
     .zone-row { gap: 8px; }
-    .zone-red { height: 110px; }
+    .zone-frame { height: 110px; }
     .zone-green { font-size: 20px; padding: 4px 6px; }
-    .zone-blue { height: 100px; }
-    .skill-card { height: 84px; }
-    .skill-card.is-alert { height: 96px; }
     .skill-card-label { font-size: 10px; }
   }
 </style>
 </head>
 <body>
 
-<div class="zone-row" id="redRow"></div>
+<div class="zone-row" id="topRow"></div>
 
 <div class="container">
   <div class="bg-layer" id="bgLayer"></div>
@@ -197,13 +189,11 @@
 
     <div class="hint">
       支援觸控點擊，或按鍵盤 <b>F1~F4</b> / <b>1~4</b> 觸發（需在網頁視窗內）<br>
-      時間到會<b>自動繼續重新倒數</b>並跳到<b>上方紅框</b><br>
-      再按一次該技能鍵或點圖，就會<b>重置並回到下方藍圈</b>
+      時間到框框會變<b>紅色並持續震動</b>（秒數一樣會自動繼續重計）<br>
+      手動按該技能鍵、點圖或按「重置」，就會<b>停止震動變回藍色並重新倒數</b>
     </div>
   </div>
 </div>
-
-<div class="zone-row" id="blueRow"></div>
 
 <script>
 const skills = [
@@ -213,7 +203,7 @@ const skills = [
   { name: "反盾", sec: 110, rem: 110, run: false, alert: false, keyLabel: "F4", fullKeyLabel: "F4 / 4", img: "" }
 ];
 
-let listEl, redRowEl, blueRowEl;
+let listEl, topRowEl;
 
 function fmt(s) {
   const m = String(Math.floor(s / 60)).padStart(2, "0");
@@ -241,7 +231,7 @@ function buildSkillCardHtml(sk, i) {
     ? `<img src="${sk.img}" alt="${sk.name}">`
     : `<div class="skill-card-placeholder">尚未選圖</div>`;
   return `
-    <div class="skill-card ${sk.alert ? 'is-alert' : ''}" onclick="restart(${i})" title="${sk.alert ? '點擊重置並回到藍圈' : '點擊重新開始倒數'}">
+    <div class="skill-card ${sk.alert ? 'is-alert' : ''}" onclick="restart(${i})" title="${sk.alert ? '點擊停止震動並重置倒數' : '點擊重新開始倒數'}">
       ${imgTag}
       <div class="skill-card-label">
         <span class="skill-card-key">${sk.keyLabel}</span>
@@ -252,37 +242,27 @@ function buildSkillCardHtml(sk, i) {
 }
 
 function renderStage() {
-  if (!redRowEl || !blueRowEl) return;
-  redRowEl.innerHTML = "";
-  blueRowEl.innerHTML = "";
+  if (!topRowEl) return;
+  topRowEl.innerHTML = "";
   skills.forEach((sk, i) => {
     const timeClass = sk.alert ? "alert" : (sk.run ? "running" : "");
 
     const topSlot = document.createElement("div");
     topSlot.className = "top-slot";
 
-    const redZone = document.createElement("div");
-    redZone.className = `zone-red ${sk.alert ? 'has-card' : ''}`;
-    redZone.innerHTML = sk.alert
-      ? buildSkillCardHtml(sk, i)
-      : `<span class="zone-hint">${sk.keyLabel}</span>`;
+    const frame = document.createElement("div");
+    frame.className = `zone-frame ${sk.alert ? 'is-alert' : ''}`;
+    frame.id = `frame-${i}`;
+    frame.innerHTML = buildSkillCardHtml(sk, i);
 
     const greenZone = document.createElement("div");
     greenZone.className = `zone-green ${timeClass}`;
     greenZone.id = `top-time-${i}`;
     greenZone.textContent = fmt(sk.rem);
 
-    topSlot.appendChild(redZone);
+    topSlot.appendChild(frame);
     topSlot.appendChild(greenZone);
-    redRowEl.appendChild(topSlot);
-
-    const blueZone = document.createElement("div");
-    blueZone.className = "zone-blue";
-    blueZone.innerHTML = sk.alert
-      ? `<span class="zone-hint">${sk.keyLabel}</span>`
-      : buildSkillCardHtml(sk, i);
-
-    blueRowEl.appendChild(blueZone);
+    topRowEl.appendChild(topSlot);
   });
 }
 
@@ -408,6 +388,7 @@ setInterval(() => {
     if (!sk.run) return;
     sk.rem--;
     if (sk.rem <= 0) {
+      // 時間到：維持 run=true 自動繼續重計，並開啟 alert=true 讓外框變紅持續震動
       sk.run = true;
       sk.alert = true;
       sk.rem = sk.sec;
@@ -423,8 +404,7 @@ setInterval(() => {
 
 window.addEventListener("DOMContentLoaded", () => {
   listEl = document.getElementById("timerList");
-  redRowEl = document.getElementById("redRow");
-  blueRowEl = document.getElementById("blueRow");
+  topRowEl = document.getElementById("topRow");
 
   try {
     skills.forEach((sk, i) => {
