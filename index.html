@@ -20,7 +20,7 @@
     display: flex; justify-content: center; align-items: center;
   }
   .container {
-    position: relative; width: 100%; max-width: 400px;
+    position: relative; width: 100%; max-width: 440px;
     background: #1e2330; border-radius: 16px; padding: 16px;
     box-shadow: 0 12px 32px rgba(0,0,0,0.6); overflow: hidden;
     border: 1px solid rgba(255,255,255,0.1);
@@ -39,37 +39,85 @@
   button, label.btn {
     background: #2d3748; color: #fff; border: none; border-radius: 6px;
     padding: 6px 10px; font-size: 13px; cursor: pointer; font-weight: bold;
+    display: inline-flex; align-items: center; justify-content: center;
   }
   button:active, label.btn:active { transform: scale(0.96); }
   .btn-voice { background: #0d9488; }
   .slider-box { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; }
   input[type="range"] { width: 65px; accent-color: var(--accent); }
   .row {
-    display: flex; align-items: center; justify-content: space-between;
-    background: var(--panel-bg); padding: 10px 12px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--panel-bg); padding: 10px 10px; border-radius: 12px;
     margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.08);
   }
-  .skill-info { display: flex; flex-direction: column; width: 95px; }
+  .skill-info { display: flex; flex-direction: column; width: 78px; flex-shrink: 0; }
   .key-badge { font-size: 11px; color: #93c5fd; font-weight: bold; }
   .skill-name { font-size: 16px; font-weight: bold; }
   .time-display {
-    font-family: "Consolas", monospace; font-size: 26px; font-weight: bold;
-    color: var(--ready); width: 85px; text-align: center;
+    font-family: "Consolas", monospace; font-size: 24px; font-weight: bold;
+    color: var(--ready); width: 76px; text-align: center; flex-shrink: 0;
   }
   .time-display.running { color: var(--running); }
   .time-display.alert { color: var(--alert); }
   .sec-input {
-    width: 58px; background: #0f1117; color: #fff;
+    width: 54px; background: #0f1117; color: #fff;
     border: 1px solid #334155; border-radius: 6px;
     padding: 6px 4px; text-align: center; font-size: 14px; font-weight: bold;
+    flex-shrink: 0;
+  }
+  .img-controls {
+    display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+  }
+  .btn-img-pick {
+    background: #334155; padding: 6px 8px; font-size: 13px; border-radius: 6px;
+  }
+  .btn-img-pick.has-img {
+    background: #7c3aed;
+    box-shadow: 0 0 8px rgba(124, 58, 237, 0.6);
+  }
+  .btn-img-del {
+    background: #475569; padding: 6px 6px; font-size: 11px; border-radius: 6px;
   }
   .btn-action {
-    width: 68px; padding: 10px 0; font-size: 14px;
-    background: var(--accent); border-radius: 8px;
+    width: 60px; padding: 9px 0; font-size: 14px;
+    background: var(--accent); border-radius: 8px; flex-shrink: 0;
   }
   .btn-action.active { background: #d97706; }
   .hint {
-    text-align: center; font-size: 12px; color: #94a3b8; margin-top: 8px;
+    text-align: center; font-size: 12px; color: #94a3b8; margin-top: 8px; line-height: 1.5;
+  }
+
+  /* 彈出提醒照片視窗 */
+  .alert-modal {
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(0, 0, 0, 0.8);
+    display: none; justify-content: center; align-items: center;
+    padding: 20px; backdrop-filter: blur(3px);
+  }
+  .alert-modal.show { display: flex; }
+  .alert-card {
+    background: #1e2330; border: 3px solid var(--alert);
+    border-radius: 16px; padding: 16px; max-width: 92vw; max-height: 88vh;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.85);
+    animation: popIn 0.2s ease-out;
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.75); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .alert-title {
+    font-size: 22px; font-weight: bold; color: var(--alert);
+    text-align: center;
+  }
+  .alert-img {
+    max-width: 82vw; max-height: 62vh;
+    border-radius: 10px; object-fit: contain;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  }
+  .alert-close {
+    background: var(--alert); color: #fff; padding: 8px 24px;
+    font-size: 15px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold;
   }
 </style>
 </head>
@@ -80,7 +128,7 @@
   <div class="content">
     <div class="toolbar">
       <button class="btn-voice" onclick="unlockVoice()">🔊 解鎖語音</button>
-      <label class="btn">🖼️ 換圖<input type="file" accept="image/*" hidden onchange="loadBg(event)"></label>
+      <label class="btn">🖼️ 背景圖<input type="file" accept="image/*" hidden onchange="loadBg(event)"></label>
       <button onclick="clearBg()">✕</button>
       <div class="slider-box">
         <span>圖淡</span>
@@ -91,20 +139,33 @@
     <div id="timerList"></div>
 
     <div class="hint">
-      支援觸控點擊，或按鍵盤 <b>F1~F4</b> / <b>1~4</b> 觸發（需在網頁視窗內）
+      支援觸控點擊，或按鍵盤 <b>F1~F4</b> / <b>1~4</b> 觸發（需在網頁視窗內）<br>
+      點各技能的 <b>🖼️</b> 可設定時間到時跳出的專屬照片（紫色代表已設定）
     </div>
+  </div>
+</div>
+
+<!-- 時間到彈出照片視窗 -->
+<div class="alert-modal" id="alertModal" onclick="closeAlertModal()">
+  <div class="alert-card" onclick="event.stopPropagation()">
+    <div class="alert-title" id="alertTitle">時間到！</div>
+    <img class="alert-img" id="alertImg" src="" alt="提醒照片">
+    <button class="alert-close" onclick="closeAlertModal()">知道了 (Esc)</button>
   </div>
 </div>
 
 <script>
 const skills = [
-  { name: "魅惑", sec: 90,  rem: 90,  run: false, keyLabel: "F1 / 1" },
-  { name: "黑雷", sec: 30,  rem: 30,  run: false, keyLabel: "F2 / 2" },
-  { name: "活屍", sec: 120, rem: 120, run: false, keyLabel: "F3 / 3" },
-  { name: "反盾", sec: 110, rem: 110, run: false, keyLabel: "F4 / 4" }
+  { name: "魅惑", sec: 90,  rem: 90,  run: false, keyLabel: "F1 / 1", img: "" },
+  { name: "黑雷", sec: 30,  rem: 30,  run: false, keyLabel: "F2 / 2", img: "" },
+  { name: "活屍", sec: 120, rem: 120, run: false, keyLabel: "F3 / 3", img: "" },
+  { name: "反盾", sec: 110, rem: 110, run: false, keyLabel: "F4 / 4", img: "" }
 ];
 
 const listEl = document.getElementById("timerList");
+const alertModal = document.getElementById("alertModal");
+const alertTitle = document.getElementById("alertTitle");
+const alertImg = document.getElementById("alertImg");
 
 function fmt(s) {
   const m = String(Math.floor(s / 60)).padStart(2, "0");
@@ -125,6 +186,17 @@ function unlockVoice() {
   speak("語音已就緒");
 }
 
+function showAlertModal(skillName, imgData) {
+  if (!imgData) return;
+  alertTitle.textContent = `${skillName} 時間到！`;
+  alertImg.src = imgData;
+  alertModal.classList.add("show");
+}
+
+function closeAlertModal() {
+  alertModal.classList.remove("show");
+}
+
 function render() {
   listEl.innerHTML = "";
   skills.forEach((sk, i) => {
@@ -137,6 +209,12 @@ function render() {
       </div>
       <div class="time-display ${sk.run ? 'running' : ''}" id="time-${i}">${fmt(sk.rem)}</div>
       <input type="number" class="sec-input" min="1" max="3600" value="${sk.sec}" onchange="updateSec(${i}, this.value)">
+      <div class="img-controls">
+        <label class="btn btn-img-pick ${sk.img ? 'has-img' : ''}" title="${sk.img ? '已設定提醒照片（點此更換）' : '選擇時間到要跳出的照片'}">
+          🖼️<input type="file" accept="image/*" hidden onchange="loadSkillImg(${i}, event)">
+        </label>
+        ${sk.img ? `<button class="btn-img-del" title="清除照片" onclick="clearSkillImg(${i})">✕</button>` : ''}
+      </div>
       <button class="btn-action ${sk.run ? 'active' : ''}" id="btn-${i}" onclick="toggle(${i})">${sk.run ? '歸零' : '開始'}</button>
     `;
     listEl.appendChild(row);
@@ -150,6 +228,29 @@ function updateSec(i, val) {
     skills[i].rem = v;
     document.getElementById(`time-${i}`).textContent = fmt(v);
   }
+}
+
+function loadSkillImg(i, e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    skills[i].img = ev.target.result;
+    try {
+      localStorage.setItem(`artale_skill_img_${i}`, ev.target.result);
+    } catch {
+      alert("照片檔案太大，本次可用但重新整理後無法自動保留。建議使用較小的圖片。");
+    }
+    render();
+    showAlertModal(skills[i].name + "（預覽）", skills[i].img);
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearSkillImg(i) {
+  skills[i].img = "";
+  localStorage.removeItem(`artale_skill_img_${i}`);
+  render();
 }
 
 function restart(i) {
@@ -194,6 +295,9 @@ setInterval(() => {
       bEl.textContent = "開始";
       bEl.className = "btn-action";
       speak(sk.name);
+      if (sk.img) {
+        showAlertModal(sk.name, sk.img);
+      }
     } else {
       tEl.textContent = fmt(sk.rem);
     }
@@ -201,6 +305,10 @@ setInterval(() => {
 }, 1000);
 
 window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && alertModal.classList.contains("show")) {
+    closeAlertModal();
+    return;
+  }
   if (e.target.tagName === "INPUT") return;
   const map = { "F1": 0, "1": 0, "F2": 1, "2": 1, "F3": 2, "3": 2, "F4": 3, "4": 3 };
   if (e.key in map) {
@@ -231,6 +339,10 @@ function setAlpha(val) {
 }
 
 (function init() {
+  skills.forEach((sk, i) => {
+    const savedImg = localStorage.getItem(`artale_skill_img_${i}`);
+    if (savedImg) sk.img = savedImg;
+  });
   render();
   const savedBg = localStorage.getItem("artale_bg");
   const savedAlpha = localStorage.getItem("artale_alpha");
