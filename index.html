@@ -12,6 +12,7 @@
     --green: #37e182;
     --red: #eb4141;
     --img-opacity: 1;
+    --card-scale: 1;
   }
   * { box-sizing: border-box; user-select: none; }
   body {
@@ -27,13 +28,45 @@
     align-items: center;
     min-height: 100vh;
   }
+
+  /* 置頂小視窗專用的迷你縮放列 */
+  #pip-toolbar {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 4px 8px 8px 8px;
+    font-size: 11.5px;
+    color: #b8c4d9;
+  }
+  #pip-toolbar input[type="range"] {
+    width: 100px;
+    cursor: pointer;
+  }
+  body.in-pip #pip-toolbar {
+    display: flex;
+  }
+  body.in-pip {
+    padding: 4px 6px 6px 6px;
+    min-height: auto;
+    overflow: hidden;
+  }
+
   /* 上方 4 個技能卡片區 */
+  #cards-scale-box {
+    transform: scale(var(--card-scale));
+    transform-origin: top center;
+    margin-bottom: 18px;
+  }
+  body.in-pip #cards-scale-box {
+    margin-bottom: 0;
+  }
   #cards-wrapper {
     display: flex;
     gap: 10px;
     justify-content: center;
     flex-wrap: nowrap;
-    margin-bottom: 18px;
   }
   .skill-card {
     width: 190px;
@@ -41,6 +74,7 @@
     flex-direction: column;
     gap: 8px;
     cursor: pointer;
+    position: relative;
   }
   .skill-card.alarmed {
     animation: shake 0.12s infinite;
@@ -62,12 +96,37 @@
     flex-direction: column;
     justify-content: space-between;
     overflow: hidden;
+    position: relative;
   }
   .skill-card.alarmed .box-frame,
   .skill-card.alarmed .time-box {
     border-color: var(--red);
     box-shadow: 0 0 12px rgba(235, 65, 65, 0.7);
   }
+  /* 右上角停止鈕（放大好點版本） */
+  .mini-stop-btn {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    z-index: 5;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 1.2;
+    background: rgba(200, 48, 48, 0.92);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 5px;
+    cursor: pointer;
+    opacity: 0.9;
+    transition: opacity 0.15s, background 0.15s, transform 0.1s;
+  }
+  .mini-stop-btn:hover {
+    opacity: 1;
+    background: #e03636;
+    transform: scale(1.05);
+  }
+
   .img-area {
     flex: 1;
     background: #1e2430;
@@ -126,7 +185,7 @@
 
   /* 下方控制台 */
   #control-panel {
-    width: 500px;
+    width: 520px;
     background: var(--panel);
     border: 1px solid #353e50;
     border-radius: 10px;
@@ -137,9 +196,27 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     flex-wrap: wrap;
   }
+  .ctrl-sub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 6px 10px;
+    background: #181c26;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #ccc;
+  }
+  .slider-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .slider-group input[type="range"] { width: 105px; }
   button {
     border: none;
     border-radius: 6px;
@@ -157,15 +234,6 @@
   .btn-start { background: #347df5; padding: 5px 12px; }
   .btn-stop { background: #b93232; padding: 5px 12px; }
   .btn-img { background: #343a48; padding: 5px 8px; }
-  .fade-wrap {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: #ccc;
-  }
-  .fade-wrap input[type="range"] { width: 80px; }
 
   .row {
     display: flex;
@@ -217,7 +285,16 @@
 </head>
 <body>
 
-<div id="cards-wrapper"></div>
+<div id="pip-stage">
+  <div id="pip-toolbar">
+    <span>大小</span>
+    <input type="range" id="pip-rng-scale" min="50" max="120" value="100">
+    <span id="pip-scale-val">100%</span>
+  </div>
+  <div id="cards-scale-box">
+    <div id="cards-wrapper"></div>
+  </div>
+</div>
 
 <div id="control-panel">
   <div class="ctrl-header">
@@ -225,15 +302,22 @@
     <button id="btn-pip" class="btn-pip">📌 置頂懸浮</button>
     <button id="btn-bg" class="btn-bg">🖼 背景圖</button>
     <button id="btn-clear-bg" class="btn-bg" title="移除背景圖">✕ 背景</button>
-    <div class="fade-wrap">
+  </div>
+  <div class="ctrl-sub">
+    <div class="slider-group">
       <span>圖淡</span>
       <input type="range" id="rng-fade" min="15" max="100" value="100">
+    </div>
+    <div class="slider-group">
+      <span>框框大小</span>
+      <input type="range" id="rng-scale" min="50" max="120" value="100">
+      <span id="scale-val">100%</span>
     </div>
   </div>
   <div id="rows-wrapper"></div>
   <div class="hint">
-    點「📌 置頂懸浮」可彈出永遠置頂在 Artale 上方的小視窗（免裝 PowerToys）<br>
-    時間到外框變紅並持續震動；點卡片或「開始」重新倒數，按「停止」歸零
+    點「📌 置頂懸浮」可彈出永遠置頂在 Artale 上方的小視窗（內建縮放滑桿）<br>
+    點卡片會重新倒數；想停止請點圖片右上角的紅鈕「停止」
   </div>
 </div>
 
@@ -250,15 +334,15 @@ const DEFAULT_SKILLS = [
 let state = {
   voice: true,
   opacity: 100,
+  scale: 100,
   bg: '',
   skills: DEFAULT_SKILLS.map(s => ({ ...s }))
 };
 
-// 讀取本地存檔
 try {
   const saved = JSON.parse(localStorage.getItem('artale_timer_v2'));
   if (saved && Array.isArray(saved.skills) && saved.skills.length === 4) {
-    state = saved;
+    state = Object.assign(state, saved);
   }
 } catch {}
 
@@ -286,18 +370,35 @@ function speak(text) {
   } catch {}
 }
 
+function resizePipWindow() {
+  if (!pipWindow) return;
+  const s = state.scale / 100;
+  const targetW = Math.round(790 * s + 24);
+  const targetH = Math.round(206 * s + 44);
+  try { pipWindow.resizeTo(targetW, targetH); } catch {}
+}
+
 function applyAppearance() {
-  document.documentElement.style.setProperty('--img-opacity', state.opacity / 100);
+  const op = state.opacity / 100;
+  const sc = state.scale / 100;
+  document.documentElement.style.setProperty('--img-opacity', op);
+  document.documentElement.style.setProperty('--card-scale', sc);
   if (pipWindow && pipWindow.document) {
-    pipWindow.document.documentElement.style.setProperty('--img-opacity', state.opacity / 100);
+    pipWindow.document.documentElement.style.setProperty('--img-opacity', op);
+    pipWindow.document.documentElement.style.setProperty('--card-scale', sc);
   }
   document.body.style.backgroundImage = state.bg ? `url("${state.bg}")` : 'none';
   const bv = document.getElementById('btn-voice');
   bv.textContent = state.voice ? '🔊 語音開啟' : '🔇 語音關閉';
   bv.classList.toggle('off', !state.voice);
   document.getElementById('rng-fade').value = state.opacity;
+  document.getElementById('rng-scale').value = state.scale;
+  document.getElementById('pip-rng-scale').value = state.scale;
+  document.getElementById('scale-val').textContent = state.scale + '%';
+  document.getElementById('pip-scale-val').textContent = state.scale + '%';
 }
 
+const pipStage = document.getElementById('pip-stage');
 const cardsWrapper = document.getElementById('cards-wrapper');
 const rowsWrapper = document.getElementById('rows-wrapper');
 const cardEls = [];
@@ -308,7 +409,6 @@ function buildUI() {
   cardsWrapper.innerHTML = '';
   rowsWrapper.innerHTML = '';
   state.skills.forEach((sk, i) => {
-    // 卡片
     const card = document.createElement('div');
     card.className = 'skill-card';
     card.onclick = () => triggerSkill(i);
@@ -319,16 +419,24 @@ function buildUI() {
 
     card.innerHTML = `
       <div class="box-frame">
+        <button class="mini-stop-btn" title="停止並歸零">停止</button>
         <div class="img-area">${imgHtml}</div>
         <div class="caption"><span class="hk">${sk.hk}</span>${sk.name}</div>
       </div>
       <div class="time-box">${fmt(sk.sec)}</div>
     `;
+
+    // 停止按鈕：阻止冒泡，不會觸發整張卡片的重置
+    card.querySelector('.mini-stop-btn').onclick = e => {
+      e.stopPropagation();
+      stopSkill(i);
+    };
+
     cardsWrapper.appendChild(card);
     cardEls[i] = card;
     timeEls[i] = card.querySelector('.time-box');
 
-    // 控制列
+    // 下方控制台列
     const row = document.createElement('div');
     row.className = 'row';
     row.innerHTML = `
@@ -392,7 +500,6 @@ function stopSkill(i) {
   updateCardDisplay(i, fmt(state.skills[i].sec), false);
 }
 
-// 倒數計時迴圈
 setInterval(() => {
   const now = Date.now();
   state.skills.forEach((sk, i) => {
@@ -409,7 +516,6 @@ setInterval(() => {
   });
 }, 200);
 
-// 鍵盤熱鍵（焦點在網頁視窗內有效）
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   const map = { F1: 0, F2: 1, F3: 2, F4: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
@@ -419,7 +525,7 @@ window.addEventListener('keydown', e => {
   }
 });
 
-// 控制按鈕事件
+// 控制按鈕與滑桿事件
 document.getElementById('btn-voice').onclick = () => {
   state.voice = !state.voice;
   applyAppearance();
@@ -431,6 +537,15 @@ document.getElementById('rng-fade').oninput = e => {
   applyAppearance();
   saveState();
 };
+function onScaleInput(val) {
+  state.scale = Number(val);
+  applyAppearance();
+  resizePipWindow();
+  saveState();
+}
+document.getElementById('rng-scale').oninput = e => onScaleInput(e.target.value);
+document.getElementById('pip-rng-scale').oninput = e => onScaleInput(e.target.value);
+
 document.getElementById('btn-bg').onclick = () => document.getElementById('bg-file').click();
 document.getElementById('bg-file').onchange = e => {
   const f = e.target.files[0];
@@ -460,11 +575,11 @@ document.getElementById('btn-pip').onclick = async () => {
     return;
   }
   try {
+    const s = state.scale / 100;
     pipWindow = await documentPictureInPicture.requestWindow({
-      width: 810,
-      height: 235
+      width: Math.round(790 * s + 24),
+      height: Math.round(206 * s + 44)
     });
-    // 複製樣式到置頂小視窗
     [...document.styleSheets].forEach(sheet => {
       try {
         const cssRules = [...sheet.cssRules].map(r => r.cssText).join('');
@@ -473,14 +588,13 @@ document.getElementById('btn-pip').onclick = async () => {
         pipWindow.document.head.appendChild(style);
       } catch {}
     });
-    pipWindow.document.body.style.padding = '8px';
-    pipWindow.document.body.style.minHeight = 'auto';
+    pipWindow.document.body.classList.add('in-pip');
     pipWindow.document.documentElement.style.setProperty('--img-opacity', state.opacity / 100);
-    pipWindow.document.body.appendChild(cardsWrapper);
+    pipWindow.document.documentElement.style.setProperty('--card-scale', s);
+    pipWindow.document.body.appendChild(pipStage);
 
-    // 關閉置頂視窗時，把卡片放回原本網頁
     pipWindow.addEventListener('pagehide', () => {
-      document.body.insertBefore(cardsWrapper, document.getElementById('control-panel'));
+      document.body.insertBefore(pipStage, document.getElementById('control-panel'));
       pipWindow = null;
     });
   } catch (err) {
